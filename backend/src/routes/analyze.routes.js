@@ -10,4 +10,15 @@ router.post(
   analyzeResume
 );
 
+router.use((error, req, res, next) => {
+  if (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message || "Invalid resume upload"
+    });
+  }
+
+  next();
+});
+
 export default router;

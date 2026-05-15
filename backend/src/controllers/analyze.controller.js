@@ -1,8 +1,9 @@
 import fs from "fs";
 import pdfParse from "pdf-parse-fixed";
-import { calculateMatchPercentage, extractKeywords } from "../utils/matchCalculator.js";
+import { analyzeResumeMatch } from "../utils/matchCalculator.js";
 
 export const analyzeResume = async (req, res) => {
+  let filePath;
 
   try {
 
@@ -23,26 +24,19 @@ export const analyzeResume = async (req, res) => {
       });
     }
 
-    const filePath = req.file.path;
+    filePath = req.file.path;
 
     const dataBuffer = fs.readFileSync(filePath);
 
     const pdfData = await pdfParse(dataBuffer);
     const resumeText = pdfData.text;
 
-    // Calculate matching percentage
-    const matchPercentage = calculateMatchPercentage(jobDescription, resumeText);
-    
-    // Extract keywords from both
-    const jobKeywords = extractKeywords(jobDescription);
-    const resumeKeywords = extractKeywords(resumeText);
+    const analysis = analyzeResumeMatch(jobDescription, resumeText);
 
     return res.json({
       success: true,
       extractedText: resumeText,
-      matchPercentage,
-      jobKeywords,
-      resumeKeywords
+      ...analysis
     });
 
   } catch (error) {
@@ -54,6 +48,10 @@ export const analyzeResume = async (req, res) => {
       message: "Error parsing PDF"
     });
 
+  } finally {
+    if (filePath && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
   }
 
 };
