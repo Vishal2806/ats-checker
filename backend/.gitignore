@@ -11,6 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*.local
+coverage
+.nyc_output
+*.tsbuildinfo
 
 # Editor directories and files
 .vscode/*
