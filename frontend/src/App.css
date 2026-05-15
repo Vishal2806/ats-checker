@@ -470,6 +470,23 @@ textarea {
   margin-top: 1rem;
 }
 
+.database-pill {
+  display: inline-flex;
+  width: fit-content;
+  margin: 0 0 0.35rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  color: var(--amber-text);
+  font-size: 0.78rem;
+  font-weight: 900;
+  background: var(--amber-bg);
+}
+
+.database-pill.connected {
+  color: var(--green-text);
+  background: var(--green-bg);
+}
+
 .history-panel button {
   display: flex;
   width: 100%;

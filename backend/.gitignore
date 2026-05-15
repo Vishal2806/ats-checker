@@ -13,6 +13,8 @@ dist-ssr
 *.local
 .env
 .env.*.local
+src/uploads/*
+!src/uploads/.gitkeep
 coverage
 .nyc_output
 *.tsbuildinfo

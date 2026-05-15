@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import heroImage from './assets/hero.png';
 import './App.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/analyze';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || `${API_BASE_URL}/analyze`;
+const REPORTS_URL = `${API_BASE_URL}/reports`;
 const APP_NAME = import.meta.env.VITE_APP_NAME || 'ATS Forge';
 const ENABLE_REPORT_HISTORY = import.meta.env.VITE_ENABLE_REPORT_HISTORY !== 'false';
 
@@ -83,6 +85,7 @@ function App() {
       return [];
     }
   });
+  const [databaseConnected, setDatabaseConnected] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
 
@@ -113,6 +116,26 @@ function App() {
   useEffect(() => {
     localStorage.setItem('ats-reports', JSON.stringify(reports.slice(0, 5)));
   }, [reports]);
+
+  useEffect(() => {
+    if (!ENABLE_REPORT_HISTORY) return;
+
+    const loadReports = async () => {
+      try {
+        const response = await fetch(`${REPORTS_URL}?limit=5`);
+        const data = await response.json();
+
+        if (response.ok && data.success && data.databaseConnected) {
+          setDatabaseConnected(true);
+          setReports(data.reports);
+        }
+      } catch {
+        setDatabaseConnected(false);
+      }
+    };
+
+    loadReports();
+  }, []);
 
   const navigate = (nextPage) => {
     window.location.hash = nextPage;
@@ -175,6 +198,7 @@ function App() {
       };
 
       setReport(savedReport);
+      setDatabaseConnected(Boolean(data.databaseConnected));
       if (ENABLE_REPORT_HISTORY) {
         setReports((currentReports) => [savedReport, ...currentReports].slice(0, 5));
       }
@@ -261,6 +285,7 @@ function App() {
           onJobDescriptionChange={setJobDescription}
           onLoadReport={loadReport}
           onReset={resetAnalyzer}
+          databaseConnected={databaseConnected}
         />
       )}
 
@@ -323,6 +348,7 @@ function HomePage({ capabilities, reportStats, scoreLabel, onStart }) {
 }
 
 function AnalyzerPage({
+  databaseConnected,
   error,
   fileInputRef,
   jobDescription,
@@ -390,6 +416,9 @@ function AnalyzerPage({
           <ScoreCard report={report} />
           <div className="history-panel">
             <h3>Recent reports</h3>
+            <p className={databaseConnected ? 'database-pill connected' : 'database-pill'}>
+              {databaseConnected ? 'MongoDB history active' : 'Local browser history'}
+            </p>
             {reports.length ? (
               reports.map((savedReport) => (
                 <button key={savedReport.id} type="button" onClick={() => onLoadReport(savedReport)}>

@@ -1,5 +1,8 @@
 import fs from "fs";
 import pdfParse from "pdf-parse-fixed";
+import { isDatabaseConnected } from "../config/db.js";
+import Report from "../models/report.model.js";
+import { formatReport } from "./report.controller.js";
 import { analyzeResumeMatch } from "../utils/matchCalculator.js";
 
 export const analyzeResume = async (req, res) => {
@@ -32,11 +35,23 @@ export const analyzeResume = async (req, res) => {
     const resumeText = pdfData.text;
 
     const analysis = analyzeResumeMatch(jobDescription, resumeText);
+    const reportPayload = {
+      fileName: req.file.originalname,
+      jobDescription,
+      extractedText: resumeText,
+      ...analysis
+    };
+
+    let savedReport = null;
+
+    if (isDatabaseConnected()) {
+      savedReport = await Report.create(reportPayload);
+    }
 
     return res.json({
       success: true,
-      extractedText: resumeText,
-      ...analysis
+      databaseConnected: isDatabaseConnected(),
+      ...(savedReport ? formatReport(savedReport.toObject()) : reportPayload)
     });
 
   } catch (error) {
